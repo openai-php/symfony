@@ -56,7 +56,7 @@
         "refactor": "rector --debug",
         "test:lint": "pint --test -v ./src ./tests",
         "test:types": "phpstan analyse --ansi",
-        "test:unit": "simple-phpunit --colors=always",
+        "test:unit": "phpunit --colors=always",
         "test": [
             "@test:lint",
             "@test:types",
