@@ -97,6 +97,7 @@ final class OpenAIBundleTest extends TestCase
         $httpClient = new MockHttpClient(function (string $method, string $url, array $options = []): MockResponse {
             self::assertSame('DELETE', $method);
             self::assertSame('https://api.openai.com/v1/files/file.txt', $url);
+            self::assertIsArray($options['headers']);
             self::assertContains('Authorization: Bearer pk-123456789', $options['headers']);
 
             return new MockResponse('{"id":"file.txt","object":"file","deleted":true}', [
