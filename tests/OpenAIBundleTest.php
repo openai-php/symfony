@@ -6,12 +6,15 @@ namespace OpenAI\Symfony\Tests;
 
 use OpenAI\Client;
 use OpenAI\Contracts\ClientContract;
+use OpenAI\Factory;
 use OpenAI\Symfony\OpenAIBundle;
 use PHPUnit\Framework\Attributes\DoesNotPerformAssertions;
 use PHPUnit\Framework\TestCase;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
+use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
 use Symfony\Component\ErrorHandler\ErrorHandler;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -122,5 +125,43 @@ final class OpenAIBundleTest extends TestCase
 
         $response = $openai->files()->delete('file.txt');
         self::assertSame('file.txt', $response->id);
+    }
+
+    public function test_optional_configuration(): void
+    {
+        $calls = $this->factoryCalls([
+            'project' => 'proj-123456789',
+            'base_uri' => 'example.com/v1',
+        ]);
+
+        self::assertContains(['withProject', ['proj-123456789']], $calls);
+        self::assertContains(['withBaseUri', ['example.com/v1']], $calls);
+    }
+
+    public function test_optional_configuration_is_left_out_by_default(): void
+    {
+        $methods = array_column($this->factoryCalls([]), 0);
+
+        self::assertContains('withApiKey', $methods);
+        self::assertNotContains('withProject', $methods);
+        self::assertNotContains('withBaseUri', $methods);
+    }
+
+    /**
+     * @param  array<string, string>  $config
+     * @return array<array-key, mixed>
+     */
+    private function factoryCalls(array $config): array
+    {
+        $container = new ContainerBuilder(new ParameterBag([
+            'kernel.environment' => 'test',
+            'kernel.build_dir' => sys_get_temp_dir(),
+        ]));
+
+        $extension = (new OpenAIBundle)->getContainerExtension();
+        self::assertNotNull($extension);
+        $extension->load([$config], $container);
+
+        return $container->getDefinition(Factory::class)->getMethodCalls();
     }
 }
